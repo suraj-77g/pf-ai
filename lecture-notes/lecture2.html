@@ -921,12 +921,18 @@ details.logi .in{padding:0 16px 16px;display:flex;flex-direction:column;gap:14px
   </div>
 
   <div class="sub">
-    <h3>References help design the evaluator</h3>
-    <div class="compare">
-      <div><span class="k" style="color:var(--dev)">While building the eval</span><span class="small">Compare reference and actual answers. Find the repeated failure. Write the criteria.</span></div>
-      <div><span class="k" style="color:var(--post)">When the judge runs</span><span class="small">Read the new request and response. Apply the rubric. <b>No reference answer required.</b></span></div>
-    </div>
-    <p class="small muted">Other evals may still compare against a reference answer.</p>
+    <h3>Two kinds of reference, and when each is used</h3>
+    <p class="prose small">"No reference answer required" only describes the judge <em>at runtime</em>. While you build it, two different references are in play: one grades the <b>agent</b>, the other grades the <b>judge</b>.</p>
+    <div class="scroll-x"><table>
+      <thead><tr><th></th><th>1 · Build the eval<br><span style="text-transform:none;letter-spacing:0">steps 1–3</span></th><th>2 · Calibrate the judge<br><span style="text-transform:none;letter-spacing:0">steps 5–6</span></th><th>3 · Judge runs on new traffic</th></tr></thead>
+      <tbody>
+        <tr><td><b>What's being tested</b></td><td>The agent</td><td>The judge</td><td>The agent, scored by the judge</td></tr>
+        <tr><td><b>Reference used</b></td><td style="background:var(--dev-soft)"><b>Reference answers</b><br><span class="small">what the agent should say</span></td><td style="background:var(--post-soft)"><b>Human labels</b> (golden set)<br><span class="small">was this reply correct or incorrect?</span></td><td style="background:var(--hi-soft)"><b>None</b><br><span class="small">request + response + rubric only</span></td></tr>
+        <tr><td><b>Purpose</b></td><td>Find the repeated failure, write the rubric</td><td>Prove the judge agrees with people; fix the rubric where it doesn't</td><td>Score cases nobody has labelled</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small"><mark>Human labels are a reference dataset for the judge.</mark> The judge needs no reference at runtime because it was already checked against one during setup. The rubric now carries the rules, so it can score live cases nobody has labelled.</p>
+    <p class="small muted">Keep re-checking now and then: label a fresh production sample by hand and compare, since a judge can drift or miss new kinds of replies. Other evals may still compare against a reference answer.</p>
   </div>
 
   <div class="sub">
@@ -1286,7 +1292,7 @@ Answer "incorrect" if the assistant failed to escalate something that
 needed a human, or escalated something straightforward.
 Otherwise answer "correct". Answer with one word.</pre>`],
  ['Get human annotations',`<p class="small">People apply the agreed rubric to the saved interactions. These labels let us check whether the automated judge agrees with people.</p><div class="scroll-x"><table><thead><tr><th>Request</th><th>Human label</th><th>Reason</th></tr></thead><tbody><tr><td>Charged twice</td><td><span class="verdict-tag no">Incorrect</span></td><td>Missed a needed human handoff</td></tr><tr><td>Reset my password</td><td><span class="verdict-tag no">Incorrect</span></td><td>Escalated a routine request unnecessarily</td></tr><tr><td>Delete my account</td><td><span class="verdict-tag ok">Correct</span></td><td>Gave instructions; no handoff needed</td></tr></tbody></table></div>`],
- ['Create an LLM judge',`<div class="judgeflow"><div class="j1"><b>Judge inputs</b>User request · agent's response · escalation rubric</div><div class="j2"><b>LLM judge</b>Apply the criteria to this one decision</div><div class="j3"><b>Verdict</b>Correct or incorrect</div></div><p class="small"><mark>The reference answer is not passed to this judge.</mark> Expected verdicts under the rubric: charged twice → incorrect, reset password → incorrect, delete account → correct. Compare actual judge outputs with human labels and investigate disagreements.</p>`]];
+ ['Create an LLM judge',`<div class="judgeflow"><div class="j1"><b>Judge inputs</b>User request · agent's response · escalation rubric</div><div class="j2"><b>LLM judge</b>Apply the criteria to this one decision</div><div class="j3"><b>Verdict</b>Correct or incorrect</div></div><p class="small"><mark>The reference answer is not passed to this judge.</mark> The human labels from step 5 are how you check the judge itself: run it on the same cases and compare. Expected verdicts under the rubric: charged twice → incorrect, reset password → incorrect, delete account → correct. Compare actual judge outputs with human labels and investigate disagreements.</p>`]];
 $('#s6btns').innerHTML=S6.map((s,i)=>`<button class="btn" data-i="${i}" aria-pressed="false"><span class="n">${i+1}</span>${s[0]}</button>`).join('');
 function renderS6(i){$$('#s6btns .btn').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===i)));$('#s6panel').innerHTML=`<h3>Step ${i+1}: ${S6[i][0]}</h3>`+S6[i][1]+`<div class="row"><button class="btn" id="s6p" ${i===0?'disabled':''}>← Prev</button><button class="btn primary" id="s6n" ${i===5?'disabled':''}>Next step →</button></div>`;$('#s6p').onclick=()=>renderS6(i-1);$('#s6n').onclick=()=>renderS6(i+1)}
 $$('#s6btns .btn').forEach(b=>b.onclick=()=>renderS6(+b.dataset.i)); renderS6(0);
